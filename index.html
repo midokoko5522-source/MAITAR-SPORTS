@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8" />
+  <title>Premier 5 Seasons Interactive Simulator</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#0f172a; color:#fff; margin:0; padding:20px }
+    h1, h3 { text-align:center }
+    .container { max-width:1100px; margin:auto }
+    .players, .team, .results { display:grid; grid-template-columns: repeat(auto-fill,minmax(220px,1fr)); gap:10px; margin-bottom:20px }
+    .card { background:#1e293b; padding:10px; border-radius:8px; text-align:center }
+    button { background:#22c55e; border:none; padding:10px; border-radius:6px; cursor:pointer; margin-top:5px; width:90% }
+    button:disabled { background:#64748b; cursor: not-allowed }
+    .season-summary { grid-column:1/-1; background:#334155; padding:10px; border-radius:8px; text-align:center }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Premier 5 Seasons Interactive Simulator</h1>
+    <h3>اختر لاعبين لتشكيلتك لكل موسم</h3>
+
+    <div id="season-info"></div>
+    <div id="players" class="players"></div>
+
+    <h3>تشكيلتك المختارة</h3>
+    <div id="team" class="team"></div>
+
+    <button id="simulate" disabled>محاكاة الموسم</button>
+
+    <h3>نتائج المحاكاة</h3>
+    <div id="results" class="results"></div>
+  </div>
+
+  <script>
+    const allPlayers = [
+      { name: "محمد صلاح", position: "هجوم", stats: { attack: 92, defense: 40, pass: 85, shoot: 90, goalie: 20 } },
+      { name: "برونو فرنانديز", position: "وسط", stats: { attack: 85, defense: 60, pass: 90, shoot: 85, goalie: 20 } },
+      { name: "هاري كين", position: "هجوم", stats: { attack: 90, defense: 45, pass: 80, shoot: 92, goalie: 20 } },
+      { name: "فيرجيل فان دايك", position: "دفاع", stats: { attack: 60, defense: 92, pass: 75, shoot: 60, goalie: 20 } },
+      { name: "جوردان هندرسون", position: "وسط", stats: { attack: 75, defense: 80, pass: 88, shoot: 70, goalie: 20 } },
+      { name: "إدريسون", position: "حارس", stats: { attack: 30, defense: 60, pass: 70, shoot: 30, goalie: 90 } }
+    ];
+
+    let season = 1;
+    let selectedPlayers = [];
+    const totalSeasons = 5;
+
+    const playersDiv = document.getElementById('players');
+    const teamDiv = document.getElementById('team');
+    const simulateBtn = document.getElementById('simulate');
+    const resultsDiv = document.getElementById('results');
+    const seasonInfoDiv = document.getElementById('season-info');
+
+    function updateSeasonInfo() {
+      seasonInfoDiv.innerHTML = `<h3>الموسم ${season} من ${totalSeasons}</h3>`;
+    }
+
+    function renderPlayers() {
+      playersDiv.innerHTML = '';
+      allPlayers.forEach(player => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `<h4>${player.name}</h4><p>${player.position}</p>
+                          <p>هجوم: ${player.stats.attack}</p>
+                          <p>دفاع: ${player.stats.defense}</p>
+                          <p>تمرير: ${player.stats.pass}</p>
+                          <p>تسديد: ${player.stats.shoot}</p>
+                          <p>حراسة: ${player.stats.goalie}</p>`;
+        const btn = document.createElement('button');
+        btn.textContent = selectedPlayers.includes(player) ? 'تم الاختيار' : 'اختر';
+        btn.disabled = selectedPlayers.includes(player);
+        btn.onclick = () => selectPlayer(player);
+        card.appendChild(btn);
+        playersDiv.appendChild(card);
+      });
+    }
+
+    function renderTeam() {
+      teamDiv.innerHTML = '';
+      selectedPlayers.forEach(player => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `<h4>${player.name}</h4><p>${player.position}</p>`;
+        teamDiv.appendChild(card);
+      });
+      simulateBtn.disabled = selectedPlayers.length === 0;
+    }
+
+    function selectPlayer(player) {
+      if (!selectedPlayers.includes(player)) {
+        selectedPlayers.push(player);
+        renderPlayers();
+        renderTeam();
+      }
+    }
+
+    function simulateSeason() {
+      resultsDiv.innerHTML = '';
+
+      let seasonTotal = 0;
+
+      selectedPlayers.forEach(player => {
+        const newStats = {};
+        for (let stat in player.stats) {
+          let growth = Math.random() * 5; // نمو عشوائي
+          if (player.position === "هجوم" && (stat === "attack" || stat === "shoot")) growth += 1;
+          if (player.position === "وسط" && (stat === "pass" || stat === "attack")) growth += 0.5;
+          if (player.position === "دفاع" && stat === "defense") growth += 1;
+          if (player.position === "حارس" && stat === "goalie") growth += 1;
+
+          // احتمال إصابة تقلل بعض المهارات
+          if (Math.random() < 0.1) growth -= Math.random() * 5;
+
+          newStats[stat] = Math.min(100, Math.max(0, player.stats[stat] + growth));
+          player.stats[stat] = newStats[stat]; // تحديث الإحصائيات للاستخدام في الموسم القادم
+        }
+
+        const playerAverage = (newStats.attack + newStats.defense + newStats.pass + newStats.shoot + newStats.goalie) / 5;
+        seasonTotal += playerAverage;
+
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `<h4>${player.name}</h4>
+                          <p>مركز: ${player.position}</p>
+                          <p>هجوم: ${newStats.attack.toFixed(1)}</p>
+                          <p>دفاع: ${newStats.defense.toFixed(1)}</p>
+                          <p>تمرير: ${newStats.pass.toFixed(1)}</p>
+                          <p>تسديد: ${newStats.shoot.toFixed(1)}</p>
+                          <p>حراسة: ${newStats.goalie.toFixed(1)}</p>`;
+        resultsDiv.appendChild(card);
+      });
+
+      const avgTeam = seasonTotal / selectedPlayers.length;
+      let leaguePosition;
+      if (avgTeam >= 90) leaguePosition = "بطل الدوري";
+      else if (avgTeam >= 80) leaguePosition = "المراكز المؤهلة لدوري الأبطال";
+      else if (avgTeam >= 70) leaguePosition = "مراكز متقدمة في الدوري";
+      else leaguePosition = "مركز متوسط";
+
+      const summaryCard = document.createElement('div');
+      summaryCard.className = 'season-summary';
+      summaryCard.innerHTML = `<h3>ملخص الموسم ${season}</h3>
+                               <p>متوسط مستوى الفريق: ${avgTeam.toFixed(1)}</p>
+                               <p>توقع مركز الفريق: ${leaguePosition}</p>`;
+      resultsDiv.appendChild(summaryCard);
+
+      // انتقل للموسم التالي
+      if (season < totalSeasons) {
+        season++;
+        selectedPlayers = []; // إعادة اختيار التشكيلة
+        updateSeasonInfo();
+        renderPlayers();
+        renderTeam();
+      } else {
+        seasonInfoDiv.innerHTML = `<h3>انتهت المحاكاة بعد ${totalSeasons} مواسم</h3>`;
+        simulateBtn.disabled = true;
+      }
+    }
+
+    simulateBtn.onclick = simulateSeason;
+
+    updateSeasonInfo();
+    renderPlayers();
+  </script>
+</body>
+</html>
